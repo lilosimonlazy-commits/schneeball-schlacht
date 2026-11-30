@@ -115,7 +115,7 @@ return a.sort((u,v)=>u.t-v.t||(u.peer<v.peer?-1:1))}
 function show(){$("p-name").style.display=screen==="name"?"flex":"none";$("p-lobby").style.display=screen==="lobby"?"flex":"none";
 $("hud").style.display=screen==="game"?"block":"none";$("lock").style.display=screen==="game"&&false?"flex":"none";$("over").style.display=over?"flex":"none";$("tc").style.display=screen==="game"&&touch?"block":"none"}
 function applyStart(t,late){phase="play";st=t;over=false;const l=plist();startN=l.length;const i=Math.max(0,l.findIndex(p=>p.me));
-me.hp=3;ammo=3;me.al=!late&&i<30;const a=i/Math.max(1,l.length)*Math.PI*2;me.x=Math.sin(a)*45;me.z=Math.cos(a)*45;yaw=Math.atan2(me.x,me.z);pitch=0;
+me.hp=3;ammo=3;me.al=!late&&i<30;const a=i/Math.max(1,l.length)*Math.PI*2;me.x=Math.sin(a)*45;me.z=Math.cos(a)*45;for(let k=0;k<4;k++)for(const t of trees){const dx=me.x-t.x,dz=me.z-t.z,d=Math.hypot(dx,dz)||.01;if(d<t.r+1.3){me.x=t.x+dx/d*(t.r+1.3);me.z=t.z+dz/d*(t.r+1.3)}}yaw=Math.atan2(me.x,me.z);pitch=0;
 screen="game";zone.visible=true;zw=false;show();
 msg(me.al?"Sammle Schnee (C) und bleib in der Zone!":"Spiel läuft – du schaust zu.",5000)}
 function tick(){if(!joined)return;const l=plist(),host=l[0]&&l[0].me;
@@ -156,6 +156,21 @@ else if(m.k==="l")peers.delete(m.id);
 else if(m.k==="e"&&h[m.t])h[m.t]({isMe:false,peer:m.id,data:m.d})};
 ws.onclose=()=>{clearInterval(hb);room=null;$("st").textContent="Verbindung getrennt – verbinde neu …";setTimeout(connect,2000)}}
 $("lk").value=location.href;connect();
+// Touch
+const touch=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;let jx=0,jy=0,tScoop=false,jid=null,lid=null,jo={x:0,y:0},ll={x:0,y:0},lt={t:0,x:0,y:0};
+const joy=$("joy"),knob=joy.firstChild;
+document.addEventListener("touchstart",e=>{if(screen!=="game")return;for(const t of e.changedTouches){const el=t.target;if(el.closest&&el.closest("#tc button"))continue;
+if(joy.contains(el)&&jid===null){jid=t.identifier;const r=joy.getBoundingClientRect();jo={x:r.left+r.width/2,y:r.top+r.height/2}}
+else if(lid===null&&!joy.contains(el)){lid=t.identifier;ll={x:t.clientX,y:t.clientY};lt={t:performance.now(),x:t.clientX,y:t.clientY}}}},{passive:false});
+document.addEventListener("touchmove",e=>{for(const t of e.changedTouches){
+if(t.identifier===jid){let dx=(t.clientX-jo.x)/50,dy=(t.clientY-jo.y)/50;const l=Math.max(1,Math.hypot(dx,dy));jx=dx/l;jy=dy/l;knob.style.transform="translate("+jx*40+"px,"+jy*40+"px)"}
+else if(t.identifier===lid){yaw-=(t.clientX-ll.x)*.006;pitch=Math.max(-1.45,Math.min(1.45,pitch-(t.clientY-ll.y)*.006));ll={x:t.clientX,y:t.clientY}}}
+if(screen==="game")e.preventDefault()},{passive:false});
+const tend=e=>{for(const t of e.changedTouches){if(t.identifier===jid){jid=null;jx=jy=0;knob.style.transform=""}if(t.identifier===lid){lid=null;if(performance.now()-lt.t<220&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<12)throwBall()}}};
+document.addEventListener("touchend",tend);document.addEventListener("touchcancel",tend);
+$("tb").addEventListener("touchstart",e=>{e.preventDefault();throwBall()},{passive:false});
+$("ts").addEventListener("touchstart",e=>{e.preventDefault();tScoop=true},{passive:false});
+for(const ev of ["touchend","touchcancel"])$("ts").addEventListener(ev,()=>tScoop=false);
 // Loop
 const mm=$("mm").getContext("2d");
 function drawMap(zx,zz,zr){const c=mm,S=120,k=S/2/(R+2);c.clearRect(0,0,S,S);c.save();c.translate(S/2,S/2);
